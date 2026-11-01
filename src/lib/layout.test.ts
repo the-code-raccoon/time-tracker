@@ -61,3 +61,19 @@ describe('layoutDay', () => {
     expect(summary([entry('a', '05T23:00', '06T00:00')])).toEqual([['a', 1380, 60, 0, 1]]);
   });
 });
+
+describe('layoutDay on a daylight-saving day', () => {
+  const fallBack = new Date('2026-11-01T00:00');
+  const at = (iso: string) => new Date(iso).toISOString();
+
+  it('positions entries after the change by wall clock', () => {
+    const items = [{ id: 'a', start: at('2026-11-01T09:00'), end: at('2026-11-01T10:00') }];
+    expect(layoutDay(items, fallBack).map(({ top, height }) => [top, height])).toEqual([[540, 60]]);
+  });
+
+  it('keeps an entry spanning the repeated hour at least as tall as the wall-clock span', () => {
+    // 1:30 EDT → 1:15 EST is 45 minutes, but its end is above its start on the wall clock.
+    const items = [{ id: 'a', start: '2026-11-01T05:30:00.000Z', end: '2026-11-01T06:15:00.000Z' }];
+    expect(layoutDay(items, fallBack).map(({ top, height }) => [top, height])).toEqual([[90, 45]]);
+  });
+});

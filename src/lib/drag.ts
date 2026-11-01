@@ -20,7 +20,9 @@ export const atWallMinutes = (day: Date, minutes: number) => new Date(day.getFul
 export function moveTimes(entry: EntryTimes, deltaMinutes: number, deltaDays: number): Times {
   const start = new Date(entry.start);
   const duration = new Date(entry.end).getTime() - start.getTime();
-  const moved = addMinutes(addDays(start, deltaDays), toStep(deltaMinutes));
+  // The grid is drawn in wall-clock minutes, so step on the wall clock (correct across daylight-saving changes).
+  const moved = atWallMinutes(addDays(start, deltaDays), start.getHours() * 60 + start.getMinutes() + toStep(deltaMinutes));
+  moved.setSeconds(start.getSeconds(), start.getMilliseconds());
   return { start: moved, end: new Date(moved.getTime() + duration) };
 }
 

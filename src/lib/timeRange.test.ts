@@ -56,3 +56,17 @@ describe('time range editing', () => {
     expect(next.end).toEqual(d('2026-10-05T10:45'));
   });
 });
+
+describe('on daylight-saving days (clocks go back at 2 am on Nov 1, 2026)', () => {
+  const fallBack = createRange(d('2026-11-01T09:00'), d('2026-11-01T10:00'));
+
+  it('sets the wall-clock time picked, not that many minutes after midnight', () => {
+    expect(setStartTime(fallBack, at(9, 30)).start).toEqual(d('2026-11-01T09:30'));
+    expect(setEndTime(fallBack, at(11)).end).toEqual(d('2026-11-01T11:00'));
+  });
+
+  it('keeps the time of day when moving onto or off the change', () => {
+    expect(setStartDate(createRange(d('2026-10-31T09:00'), d('2026-10-31T10:00')), d('2026-11-01T00:00')).start).toEqual(d('2026-11-01T09:00'));
+    expect(setEndDate(fallBack, d('2026-11-02T00:00')).end).toEqual(d('2026-11-02T10:00'));
+  });
+});

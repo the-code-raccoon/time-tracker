@@ -35,7 +35,9 @@ export function layoutDay<T extends { start: string; end: string }>(items: T[], 
       const continuesBefore = start.getTime() < dayStart;
       const continuesAfter = end.getTime() > dayEnd;
       const top = continuesBefore ? 0 : wallClockMinutes(start);
-      const bottom = continuesAfter || end.getTime() === dayEnd ? MINUTES_PER_DAY : wallClockMinutes(end);
+      let bottom = continuesAfter || end.getTime() === dayEnd ? MINUTES_PER_DAY : wallClockMinutes(end);
+      // When clocks go back, an entry ending in the repeated hour can end above where it starts on the wall clock.
+      if (bottom <= top) bottom = Math.min(top + Math.round((end.getTime() - Math.max(start.getTime(), dayStart)) / 60_000), MINUTES_PER_DAY);
       return { item, top, height: Math.max(bottom - top, 1), continuesBefore, continuesAfter };
     })
     .sort((a, b) => a.top - b.top || b.height - a.height);

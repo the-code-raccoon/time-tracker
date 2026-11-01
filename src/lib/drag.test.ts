@@ -79,3 +79,13 @@ it('sameTimes compares against stored ISO strings', () => {
   expect(sameTimes(moveTimes(stored, 5, 0), stored)).toBe(true);
   expect(sameTimes(moveTimes(stored, 10, 0), stored)).toBe(false);
 });
+
+describe('dragging on a daylight-saving day (clocks go back at 2 am on Nov 1, 2026)', () => {
+  it('moves by wall-clock time across the repeated hour', () => {
+    const early = entry('2026-11-01T00:30', '2026-11-01T01:00');
+    expect(local(moveTimes(early, 3 * 60, 0))).toEqual(expected('2026-11-01T03:30', '2026-11-01T04:00'));
+    const late = entry('2026-11-01T09:00', '2026-11-01T10:00');
+    // 1:00 am EDT, keeping the 1-hour duration through the repeated hour.
+    expect(local(moveTimes(late, -8 * 60, 0))).toEqual(['2026-11-01T05:00:00.000Z', '2026-11-01T06:00:00.000Z']);
+  });
+});

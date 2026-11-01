@@ -1,4 +1,5 @@
-import { addMinutes, startOfDay } from 'date-fns';
+import { addMinutes } from 'date-fns';
+import { atWallMinutes } from './drag';
 
 /**
  * Start/end being edited, plus the last valid duration, so moving the start keeps it (DT-9)
@@ -12,7 +13,8 @@ export function createRange(start: Date, end: Date): TimeRange {
 
 export const isValidRange = (range: TimeRange) => range.end > range.start;
 
-const atMinutes = (day: Date, minutes: number) => addMinutes(startOfDay(day), minutes);
+// Wall-clock, so 9 am stays 9 am on daylight-saving days.
+const atMinutes = atWallMinutes;
 const minutesOf = (date: Date) => date.getHours() * 60 + date.getMinutes();
 
 function moveStart(range: TimeRange, start: Date): TimeRange {
