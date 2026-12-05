@@ -17,7 +17,19 @@ type LinkedEntry = {
   gcal_remote_hash: string | null;
   deleted_at: Date | null;
   last_synced_at: Date | null;
+  title: string;
+  gcal_color_id: string | null;
+  category_id: string | null;
 };
+
+/**
+ * The category an entry gets when Google changed its event. Title rules (NORM-7, NORM-9) and the colour are applied
+ * only when Google changed the title or the colour; otherwise (e.g. the event was only moved) the entry keeps its
+ * category, so a category picked in the app is not undone by a title rule.
+ */
+export function updatedCategory(entry: Pick<LinkedEntry, 'title' | 'gcal_color_id' | 'category_id'>, fields: EntryFields): string | null {
+  return entry.title === fields.title && entry.gcal_color_id === fields.gcal_color_id ? entry.category_id : fields.category_id;
+}
 
 /** Deleted in the app and not yet pushed (a deletion that came from Google has deleted_at <= last_synced_at). */
 export function isPendingDelete(entry: { deleted_at: Date | null; last_synced_at: Date | null }): boolean {
@@ -79,7 +91,8 @@ export async function pull(db: Db, env: GoogleEnv): Promise<PullSummary> {
   const linked = new Map(
     (
       await db.query<LinkedEntry>(
-        `select id, gcal_event_id, app_hash, last_synced_hash, gcal_remote_hash, deleted_at, last_synced_at from time_entries
+        `select id, gcal_event_id, app_hash, last_synced_hash, gcal_remote_hash, deleted_at, last_synced_at, title, gcal_color_id, category_id
+           from time_entries
           where gcal_event_id in (select jsonb_array_elements_text($1::text::jsonb))`,
         [asJson(ids)],
       )
@@ -112,7 +125,10 @@ export async function pull(db: Db, env: GoogleEnv): Promise<PullSummary> {
 
     if (!changedInApp) {
       if (removedInGoogle) deletes.push({ id: entry.id, hash, event });
-      else updates.push({ ...result.fields, id: entry.id, gcal_event: event }); // also revives an entry Google had deleted
+      else {
+        // Also revives an entry Google had deleted.
+        updates.push({ ...result.fields, category_id: updatedCategory(entry, result.fields), id: entry.id, gcal_event: event });
+      }
     } else if (removedInGoogle && deletedInApp) {
       seen.push({ id: entry.id, hash, event }); // deleted on both sides: nothing to reconcile
     } else {
