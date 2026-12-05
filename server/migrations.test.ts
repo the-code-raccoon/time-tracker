@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { normalizeTitle } from '../shared/titles.js';
 import { MIGRATIONS_DIR } from './migrate.js';
 import { createTestDb } from './testing/testDb.js';
 
@@ -79,6 +80,31 @@ describe('0008_repair_norm8_from_colours', () => {
     ]);
     const [backup] = await db.query<{ n: number }>("select jsonb_array_length(entries) as n from backups where trigger = 'manual'");
     expect(backup.n).toBe(4);
+    await db.close();
+  });
+});
+
+describe('0012_more_title_categories', () => {
+  it('adds every rule, each on a normalised canonical title, so it can match', async () => {
+    const db = await createTestDb();
+    const rules = await db.query<{ title: string; category: string; prefix: boolean }>(
+      `select t.title, c.name as category, t.prefix from title_categories t join categories c on c.id = t.category_id order by t.title`,
+    );
+    // A misspelt category name would silently drop its rule, so count them: 28 new ones plus `exercise` from 0005.
+    expect(rules).toHaveLength(29);
+    const aliases = new Set((await db.query<{ alias: string }>('select alias from title_aliases')).map((r) => r.alias));
+    for (const { title } of rules) {
+      expect(normalizeTitle(title), title).toBe(title);
+      expect(aliases.has(title), `${title} is an alias`).toBe(false);
+    }
+    expect(rules.filter((r) => r.prefix).map((r) => [r.title, r.category])).toEqual([
+      ['eat', 'Food'],
+      ['grocery shopping', 'Errands / outings'],
+      ['jp -', 'Japanese study'],
+      ['make + eat', 'Food'],
+      ['meal prep', 'Self-care / logistics'],
+    ]);
+    expect(rules.find((r) => r.title === 'exercise')).toEqual({ title: 'exercise', category: 'Exercise', prefix: false });
     await db.close();
   });
 });
