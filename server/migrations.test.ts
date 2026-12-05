@@ -90,8 +90,14 @@ describe('0012_more_title_categories', () => {
     const rules = await db.query<{ title: string; category: string; prefix: boolean }>(
       `select t.title, c.name as category, t.prefix from title_categories t join categories c on c.id = t.category_id order by t.title`,
     );
-    // A misspelt category name would silently drop its rule, so count them: 28 new ones plus `exercise` from 0005.
-    expect(rules).toHaveLength(29);
+    // A misspelt category name would silently drop its rule, so check every name. Hustling was added in the app, not
+    // seeded, so its rules only apply where that category exists.
+    const names = new Set((await db.query<{ name: string }>('select name from categories')).map((r) => r.name));
+    const used = [...sqlOf('0012_more_title_categories.sql').matchAll(/^\s+\('[^']+',\s+'([^']+)',/gm)].map((m) => m[1]);
+    expect(used).toHaveLength(73);
+    expect([...new Set(used)].filter((name) => !names.has(name))).toEqual(['Hustling']);
+    // 73 new rules, minus the 5 for Hustling, plus `exercise` from 0005.
+    expect(rules).toHaveLength(69);
     const aliases = new Set((await db.query<{ alias: string }>('select alias from title_aliases')).map((r) => r.alias));
     for (const { title } of rules) {
       expect(normalizeTitle(title), title).toBe(title);
@@ -103,6 +109,7 @@ describe('0012_more_title_categories', () => {
       ['jp -', 'Japanese study'],
       ['make + eat', 'Food'],
       ['meal prep', 'Self-care / logistics'],
+      ['pjsk event story summary', 'Content / creative'],
     ]);
     expect(rules.find((r) => r.title === 'exercise')).toEqual({ title: 'exercise', category: 'Exercise', prefix: false });
     await db.close();

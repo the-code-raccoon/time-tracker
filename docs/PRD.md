@@ -204,7 +204,7 @@ Applies to the Day, 2-day and Week time grids. The Schedule list has no dragging
 | NORM-6 | Canonical titles are **never written back** to existing Google Calendar events: normalisation happens only in the app. Entries *created in the app* are pushed with their canonical title. |
 | NORM-7 | `gym`, `cardio`, `exercise`, `gym + cardio` and `cardio + gym` are aliases of the activity **exercise** (category Exercise, GCal Banana). |
 | NORM-8 | When one activity appears with several colours over time, its category comes from the colour of its **most recent** entry (e.g. `shower` → Self-care, `tiering` → Leisure). Older events keep their colour in Google Calendar; only the app recategorises them. |
-| NORM-9 | Some activities always belong to the same category, whatever colour their events have in Google, e.g. `wake up`, `work`, `chill`, `pjsk`, `stream`, `shower` and `metro`. A rule can also cover a **family** of titles by its first words: `jp -` puts `jp - srs` and `jp - listening (anime)` in Japanese study but not `jp setup`, and `eat` puts `eat snack` in Food but not `eating out`. An exact rule wins over a family, and a longer family over a shorter one (`make + eat lunch` is Food, `make lunch` is Self-care). Rules apply on import, before the colour (like NORM-7); existing entries keep their category. |
+| NORM-9 | Some activities always belong to the same category, whatever colour their events have in Google, e.g. `wake up`, `work`, `chill`, `pjsk`, `stream`, `shower`, `metro` and `hustling`. This matters most for Hustling, which shares Google colour 6 with Japanese study. A rule can also cover a **family** of titles by its first words: `jp -` puts `jp - srs` and `jp - listening (anime)` in Japanese study but not `jp setup`, and `eat` puts `eat snack` in Food but not `eating out`. An exact rule wins over a family, and a longer family over a shorter one (`make + eat lunch` is Food, `make lunch` is Self-care). Rules apply on import, before the colour (like NORM-7); existing entries keep their category. |
 
 ### 5.5 Backups
 
@@ -442,4 +442,4 @@ _None right now._
 | 2026-10-25 | DT-6: a time typed without am/pm takes the am/pm of the current time, for start, end and timer times. |
 | 2026-10-26 | Added DT-11 (hour, minute and am/pm selects for times on phones). |
 | 2026-10-26 | TE-8: the last entry is shown between the title and the date/time row, so Tab reaches its button first. |
-| 2026-12-05 | Added NORM-9: 28 more fixed title categories from the calendar's colours, including title families (`jp - …`, `eat …`, `make + eat …`, `meal prep …`, `grocery shopping …`) (migration 0012). Existing entries are unchanged. |
+| 2026-12-05 | Added NORM-9: 73 more fixed title categories from the calendar's colours (most recent colour first), including Hustling titles and title families (`jp - …`, `eat …`, `make + eat …`, `meal prep …`, `grocery shopping …`, `pjsk event story summary …`) (migration 0012). Existing entries are unchanged. |
