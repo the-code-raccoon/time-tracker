@@ -54,8 +54,8 @@ describe('first import', () => {
   it('imports timed events with normalised titles, aliases and colour categories', async () => {
     google.set(ev('a', 'Make+eat Lunch', '10-05T12:00', '10-05T12:35', '10'));
     google.set(ev('b', 'gym + cardio', '10-05T17:00', '10-05T18:15', '5'));
-    google.set(ev('c', 'tiering', '10-05T19:00', '10-05T20:00', '1')); // legacy Lavender → Leisure
-    google.set(ev('d', 'put in contacts', '10-05T07:55', '10-05T08:00')); // default colour
+    google.set(ev('c', 'watch anime', '10-05T19:00', '10-05T20:00', '1')); // legacy Lavender → Leisure
+    google.set(ev('d', 'laundry', '10-05T07:55', '10-05T08:00')); // default colour
     google.set(ev('e', 'mystery', '10-05T21:00', '10-05T21:30', '2')); // Sage: no category
     google.set({ id: 'allday', summary: 'holiday', start: { date: '2026-10-12' }, end: { date: '2026-10-13' } });
     google.set(ev('zero', 'reminder', '10-05T09:00', '10-05T09:00'));
@@ -64,20 +64,21 @@ describe('first import', () => {
     const summary = await pull(db, ENV);
     expect(summary).toMatchObject({ full: true, imported: 5, updated: 0, deleted: 0, conflicts: 0, skipped: 2, calendarName: 'Schedule' });
     expect((await rows()).map((r) => [r.title, r.category])).toEqual([
-      ['put in contacts', 'Self-care / logistics'],
+      ['laundry', 'Self-care / logistics'],
       ['make + eat lunch', 'Food'],
       ['exercise', 'Exercise'],
-      ['tiering', 'Leisure'],
+      ['watch anime', 'Leisure'],
       ['mystery', null],
     ]);
     expect((await row('a')).title).toBe('make + eat lunch');
     expect((await rows()).find((r) => r.title === 'exercise')?.raw_title).toBe('gym + cardio');
   });
 
+  // These use `laundry`, which has no fixed category: `shower`, the real example, now has one (NORM-9).
   it('gives an activity the category of its most recent colour (NORM-8)', async () => {
-    google.set(ev('s1', 'shower', '04-20T09:00', '04-20T09:20', '7')); // spring: Peacock
-    google.set(ev('s2', 'Shower', '06-10T09:00', '06-10T09:20', '2')); // Sage
-    google.set(ev('s3', 'shower', '10-01T09:00', '10-01T09:20')); // now: default colour
+    google.set(ev('s1', 'laundry', '04-20T09:00', '04-20T09:20', '7')); // spring: Peacock
+    google.set(ev('s2', 'Laundry', '06-10T09:00', '06-10T09:20', '2')); // Sage
+    google.set(ev('s3', 'laundry', '10-01T09:00', '10-01T09:20')); // now: default colour
     await pull(db, ENV);
     expect((await rows()).map((r) => r.category)).toEqual(['Self-care / logistics', 'Self-care / logistics', 'Self-care / logistics']);
   });
@@ -94,16 +95,36 @@ describe('first import', () => {
     ]);
   });
 
+  it('puts fixed activities and title families in their category, whatever their colour (NORM-9)', async () => {
+    google.set(ev('j1', 'JP - Listening (anime)', '12-04T18:00', '12-04T18:30', '2')); // Sage
+    google.set(ev('j2', 'jp- srs', '12-04T18:30', '12-04T19:00')); // no colour
+    google.set(ev('j3', 'jp setup', '12-04T19:00', '12-04T19:20', '2')); // not a `jp - …` title: keeps its colour
+    google.set(ev('f1', 'Eat snack', '12-04T19:20', '12-04T19:30', '7')); // Peacock
+    google.set(ev('m1', 'meal prep - pack chicken', '12-04T19:30', '12-04T19:45', '10')); // Basil
+    google.set(ev('p1', 'pjsk event story summary - make bg', '12-04T19:45', '12-04T20:00', '3')); // `pjsk` is exact only
+    google.set(ev('s1', 'Shower', '12-04T20:00', '12-04T20:20', '7'));
+    await pull(db, ENV);
+    expect((await rows()).map((r) => [r.title, r.category])).toEqual([
+      ['jp - listening (anime)', 'Japanese study'],
+      ['jp - srs', 'Japanese study'],
+      ['jp setup', null],
+      ['eat snack', 'Food'],
+      ['meal prep - pack chicken', 'Self-care / logistics'],
+      ['pjsk event story summary - make bg', 'Content / creative'],
+      ['shower', 'Self-care / logistics'],
+    ]);
+  });
+
   it('ignores a most recent colour that maps to no category (NORM-8)', async () => {
-    google.set(ev('s1', 'shower', '04-20T09:00', '04-20T09:20', '7'));
-    google.set(ev('s2', 'shower', '09-10T09:00', '09-10T09:20')); // default → Self-care
-    google.set(ev('s3', 'shower', '10-05T09:00', '10-05T09:20', '2')); // most recent, but Sage maps to nothing
+    google.set(ev('s1', 'laundry', '04-20T09:00', '04-20T09:20', '7'));
+    google.set(ev('s2', 'laundry', '09-10T09:00', '09-10T09:20')); // default → Self-care
+    google.set(ev('s3', 'laundry', '10-05T09:00', '10-05T09:20', '2')); // most recent, but Sage maps to nothing
     google.set(ev('m1', 'misc', '10-05T10:00', '10-05T10:20', '2')); // only ever unmapped: stays uncategorised
     await pull(db, ENV);
     expect((await rows()).map((r) => [r.title, r.category])).toEqual([
-      ['shower', 'Self-care / logistics'],
-      ['shower', 'Self-care / logistics'],
-      ['shower', 'Self-care / logistics'],
+      ['laundry', 'Self-care / logistics'],
+      ['laundry', 'Self-care / logistics'],
+      ['laundry', 'Self-care / logistics'],
       ['misc', null],
     ]);
   });

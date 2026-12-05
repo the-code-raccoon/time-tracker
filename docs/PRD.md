@@ -6,7 +6,7 @@
 | ---------------- | ---------- |
 | **Owner**        | F.H        |
 | **Status**       | Draft      |
-| **Last updated** | 2026-10-06 |
+| **Last updated** | 2026-12-05 |
 
 ---
 
@@ -204,6 +204,7 @@ Applies to the Day, 2-day and Week time grids. The Schedule list has no dragging
 | NORM-6 | Canonical titles are **never written back** to existing Google Calendar events: normalisation happens only in the app. Entries *created in the app* are pushed with their canonical title. |
 | NORM-7 | `gym`, `cardio`, `exercise`, `gym + cardio` and `cardio + gym` are aliases of the activity **exercise** (category Exercise, GCal Banana). |
 | NORM-8 | When one activity appears with several colours over time, its category comes from the colour of its **most recent** entry (e.g. `shower` → Self-care, `tiering` → Leisure). Older events keep their colour in Google Calendar; only the app recategorises them. |
+| NORM-9 | Some activities always belong to the same category, whatever colour their events have in Google, e.g. `wake up`, `work`, `chill`, `pjsk`, `stream`, `shower` and `metro`. A rule can also cover a **family** of titles by its first words: `jp -` puts `jp - srs` and `jp - listening (anime)` in Japanese study but not `jp setup`, and `eat` puts `eat snack` in Food but not `eating out`. An exact rule wins over a family, and a longer family over a shorter one (`make + eat lunch` is Food, `make lunch` is Self-care). Rules apply on import, before the colour (like NORM-7); existing entries keep their category. |
 
 ### 5.5 Backups
 
@@ -302,7 +303,7 @@ type SyncState = { syncToken?: string; lastSyncAt?: string };
 
 ### Implementation notes (M2)
 
-- **Titles:** `title_aliases` maps a normalised title to its canonical title (NORM-2, NORM-7). It is applied on import and when saving in the app. `title_categories` fixes the category of some canonical titles regardless of colour (`exercise` → Exercise). This runs before the colour lookup and before NORM-8.
+- **Titles:** `title_aliases` maps a normalised title to its canonical title (NORM-2, NORM-7). It is applied on import and when saving in the app. `title_categories` fixes the category of some canonical titles regardless of colour (`exercise` → Exercise, NORM-7 and NORM-9). A row with `prefix` set covers the title and every title that continues after it with a space (`jp -` → Japanese study); exact rows win, then the longest prefix. This runs before the colour lookup and before NORM-8.
 - **Colours:** an event's category comes from `categories.gcal_color_id`, plus `gcal_color_map` for legacy colours (Lavender → Leisure). An event with no colour gets the category whose GCal colour is "Calendar default".
 - **Change detection:** `time_entries.app_hash` (a generated column) vs `last_synced_hash` shows a change made in the app; `gcal_remote_hash` shows a change made in Google. Changes on both sides go to `sync_conflicts` until the Reconcile screen (M3) resolves them.
 - **Push:** creates, patches and deletes events using the last-seen etag (`If-Match`). If Google changed the event since the last pull, the entry becomes a conflict instead. An existing event gets a new title only if the title was changed in the app (NORM-6), and a new colour only if the category was changed in the app since the last sync, or CAT-4 forced it (`last_synced_category_id`). The push stops starting requests after about 40 s, and the rest go on the next sync. Google rate-limits bursts of writes (429, or 403 `rateLimitExceeded`), so the push runs 3 requests at a time and retries those responses with exponential backoff (honouring `Retry-After`).
@@ -441,3 +442,4 @@ _None right now._
 | 2026-10-25 | DT-6: a time typed without am/pm takes the am/pm of the current time, for start, end and timer times. |
 | 2026-10-26 | Added DT-11 (hour, minute and am/pm selects for times on phones). |
 | 2026-10-26 | TE-8: the last entry is shown between the title and the date/time row, so Tab reaches its button first. |
+| 2026-12-05 | Added NORM-9: 28 more fixed title categories from the calendar's colours, including title families (`jp - …`, `eat …`, `make + eat …`, `meal prep …`, `grocery shopping …`) (migration 0012). Existing entries are unchanged. |

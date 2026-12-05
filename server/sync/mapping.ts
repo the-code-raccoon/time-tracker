@@ -31,10 +31,27 @@ export type ColourMap = {
   defaultCategoryId: string | null;
   /** Canonical title → category, which wins over the colour (NORM-7, e.g. exercise → Exercise). */
   byTitle?: Map<string, string>;
+  /** Title prefix → category for a family of titles, e.g. `jp -` → Japanese study (NORM-9). */
+  byTitlePrefix?: Map<string, string>;
 };
 
+/**
+ * NORM-7 / NORM-9: the category a title always belongs to, if any. An exact rule wins; otherwise the longest prefix
+ * rule that is the title itself or is followed in it by a space (`jp -` matches `jp - srs` but not `jp setup`).
+ */
+export function fixedCategory(title: string, colours: Pick<ColourMap, 'byTitle' | 'byTitlePrefix'>): string | null {
+  const exact = colours.byTitle?.get(title);
+  if (exact) return exact;
+  if (!colours.byTitlePrefix?.size) return null;
+  for (let head = title; head; head = head.slice(0, Math.max(head.lastIndexOf(' '), 0))) {
+    const family = colours.byTitlePrefix.get(head);
+    if (family) return family;
+  }
+  return null;
+}
+
 export function categoryFor(event: GoogleEvent, title: string, colours: ColourMap): string | null {
-  const fixed = colours.byTitle?.get(title);
+  const fixed = fixedCategory(title, colours);
   if (fixed) return fixed;
   return event.colorId ? (colours.byColor.get(event.colorId) ?? null) : colours.defaultCategoryId;
 }

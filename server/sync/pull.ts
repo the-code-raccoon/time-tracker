@@ -38,7 +38,9 @@ export async function loadContext(db: Db): Promise<{ aliases: Map<string, string
     'select id, gcal_color_id from categories order by sort_order',
   );
   const legacy = await db.query<{ gcal_color_id: string; category_id: string }>('select gcal_color_id, category_id from gcal_color_map');
-  const fixed = await db.query<{ title: string; category_id: string }>('select title, category_id from title_categories');
+  const fixed = await db.query<{ title: string; category_id: string; prefix: boolean }>(
+    'select title, category_id, prefix from title_categories',
+  );
   const byColor = new Map(legacy.map((r) => [r.gcal_color_id, r.category_id]));
   for (const c of categories) if (c.gcal_color_id && !byColor.has(c.gcal_color_id)) byColor.set(c.gcal_color_id, c.id);
   return {
@@ -46,7 +48,8 @@ export async function loadContext(db: Db): Promise<{ aliases: Map<string, string
     colours: {
       byColor,
       defaultCategoryId: categories.find((c) => c.gcal_color_id === null)?.id ?? null,
-      byTitle: new Map(fixed.map((r) => [r.title, r.category_id])),
+      byTitle: new Map(fixed.filter((r) => !r.prefix).map((r) => [r.title, r.category_id])),
+      byTitlePrefix: new Map(fixed.filter((r) => r.prefix).map((r) => [r.title, r.category_id])),
     },
   };
 }
