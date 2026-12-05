@@ -5,10 +5,14 @@
 --
 -- A prefix rule covers a family of titles: the title itself and every title that continues after it with a space.
 -- `jp -` covers `jp - srs` and `jp - listening (anime)`, but not `jp setup`. An exact rule wins over a prefix rule,
--- and a longer prefix over a shorter one.
+-- and a longer prefix over a shorter one. A title has one row, so it can't be both an exact rule and a prefix rule.
 --
--- Categories are found by name: a rule whose category has been renamed is skipped. Rules already in the table are
--- kept as they are. Existing entries are not changed, so nothing is pushed to Google.
+-- Rules apply to new events, and to an event whose title or colour is changed in Google. An event that is only moved
+-- keeps its category, so a category picked in the app is not undone.
+--
+-- Categories are found by name: a rule whose category has been renamed is skipped. Every name was checked against the
+-- production categories on 2026-12-05. Rules already in the table are kept as they are. This migration changes no
+-- entry, so nothing is pushed to Google.
 alter table title_categories add column prefix boolean not null default false;
 
 insert into title_categories (title, category_id, prefix)

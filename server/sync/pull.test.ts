@@ -167,6 +167,21 @@ describe('incremental pull', () => {
     expect((await row('c')).title).toBe('journal');
   });
 
+  it('keeps a category picked in the app when Google only moves the event, and applies title rules on a rename (NORM-9)', async () => {
+    // `chill` has a Leisure rule. Picked as Exercise in the app, then pushed: Google now has the Exercise colour.
+    const [{ id: exercise }] = await db.query<{ id: string }>("select id from categories where name = 'Exercise'");
+    await db.query("update time_entries set category_id = $1, gcal_color_id = '5' where gcal_event_id = 'b'", [exercise]);
+    await db.exec("update time_entries set last_synced_hash = app_hash, last_synced_category_id = category_id where gcal_event_id = 'b'");
+
+    google.set(ev('b', 'chill', '10-05T20:30', '10-05T21:30', '5'));
+    expect(await pull(db, ENV)).toMatchObject({ updated: 1, conflicts: 0 });
+    expect(await row('b')).toMatchObject({ title: 'chill', category: 'Exercise' });
+
+    google.set(ev('b', 'journal', '10-05T20:30', '10-05T21:30', '5'));
+    await pull(db, ENV);
+    expect(await row('b')).toMatchObject({ title: 'journal', category: 'Leisure' });
+  });
+
   it('records a conflict when both sides changed, and leaves the entry alone (SYNC-5)', async () => {
     const { id } = await row('b');
     await db.query("update time_entries set title = 'nap', updated_at = now() where id = $1", [id]);
